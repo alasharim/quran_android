@@ -612,6 +612,10 @@ def page_(im, W):
     out = np.zeros(ink.shape, np.uint8)
     flag = []
     N, lab, st, ce = comps(ink)
+    # the line above the words of a sajdah is not part of them
+    bars = [i + 1 for i in range(N) if st[i][2] > 90 and st[i][3] <= 14]
+    if bars:
+        N, lab, st, ce = comps(ink & ~np.isin(lab, bars))
     G = []
     # some pause signs have an empty box in ayahinfo: rebuild it from the ink at its height
     for q, (key, w, b) in enumerate(W):
