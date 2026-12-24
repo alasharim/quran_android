@@ -138,16 +138,68 @@ def parts(lab_or_mask, src):
         if src:
             o.lab = np.where(o.m, lab_or_mask[y : y + h, x : x + w], 255)
             u, k = np.unique(o.lab[o.m], return_counts=True)
+            z = o.lab == 0
+            if (
+                len(u) > 1
+                and u[0] == 0
+                and max(w, h) < 75
+                and z.any(0).all()
+                and z.any(1).all()
+                and z.sum() < 0.35 * w * h
+            ):
+                # the font frames some marks before a pause; the frame is not part of the mark
+                o.m &= ~z
+                ys, xs = np.nonzero(o.m)
+                b = np.s_[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+                o.m = o.m[b]
+                o.lab = o.lab[b]
+                o.y += int(ys.min())
+                o.x += int(xs.min())
+                o.h, o.w = o.m.shape
+                a = o.a = int(o.m.sum())
+                o.f = rfeat(o.m)
+                u, k = np.unique(o.lab[o.m], return_counts=True)
             for q, z in zip(u, k):  # antialias crumbs
                 if z < max(12, 0.02 * a) and len(u) > 1:
                     o.lab[o.lab == q] = u[k.argmax()]
             u, k = np.unique(o.lab[o.m], return_counts=True)
             o.cols = dict(zip(u.tolist(), (k / a).tolist()))
         out.append(o)
+    # the single dot and the pair of a theh or sheen are apart in one font and joined in the other
+    full = lambda o: o.a > 0.5 * o.w * o.h
+    for o in [o for o in out if o.w <= 16 and o.h <= 16 and full(o)]:
+        for q in out:
+            if (
+                q is not o
+                and 18 <= q.w <= 31
+                and q.h <= 19
+                and full(q)
+                and abs(o.x + o.w / 2 - q.x - q.w / 2) < 9
+                and -4 < q.y - o.y - o.h < 7
+                and (not src or max(o.cols, key=o.cols.get) == max(q.cols, key=q.cols.get))
+            ):
+                out = [z for z in out if z is not o and z is not q] + [union([o, q])]
+                break
     return out
 
 
+def slash(o):
+    # a fatha or kasra, which can be stretched over the whole word: straight, rising to the right
+    if not hasattr(o, "sl"):
+        ys, xs = np.nonzero(o.m)
+        o.sl = (
+            o.w > 1.2 * o.h
+            and o.h > 8
+            and o.a < 1300
+            and o.a < 0.45 * o.w * o.h
+            and np.corrcoef(xs, ys)[0, 1] < -0.93
+        )
+    return o.sl
+
+
 def shape(a, b):
+    if slash(a) and slash(b):
+        return 0.1
     return (
         1.6 * (1 - float((a.f * b.f).sum()))
         + 0.5 * abs(np.log(a.h / b.h))
@@ -186,8 +238,14 @@ LEFT = []
 
 def match(sp, tp, sx, tx, ty):
     """indices (s,t) pairs. sx: source ink per target ink"""
-    bs = sorted([i for i, o in enumerate(sp) if o.a > 300 or o.h > 55], key=lambda i: -(sp[i].x + sp[i].w))
-    bt = sorted([i for i, o in enumerate(tp) if o.a > 600 or o.h > 62], key=lambda i: -(tp[i].x + tp[i].w))
+    bs = sorted(
+        [i for i, o in enumerate(sp) if (o.a > 300 or o.h > 55) and not slash(o)],
+        key=lambda i: -(sp[i].x + sp[i].w),
+    )
+    bt = sorted(
+        [i for i, o in enumerate(tp) if (o.a > 430 or o.h > 62) and not slash(o)],
+        key=lambda i: -(tp[i].x + tp[i].w),
+    )
     n, m = len(bs), len(bt)
     SK = 1.0
     MG = 0.12
@@ -195,13 +253,24 @@ def match(sp, tp, sx, tx, ty):
     D[0, 0] = 0
     B = {}
     memo = {}
+    # small letters like a lone hamza are no larger than a bold damma or tanween: those may be either
+    either = lambda o: o.h <= 48 and o.a < 1050 and o.w < 70
+
+    def level(P):
+        a = min(o.y for o in P)
+        b = max(o.y + o.h for o in P)
+        return lambda o: (o.y + o.h / 2 - a) / (b - a)
+
+    ls, lt = level(sp), level(tp)
 
     def cost(i, j, p):
         q = (i, j, p)
         if q not in memo:
-            memo[q] = shape(
-                union([sp[z] for z in bs[i - p[0] : i]]), union([tp[z] for z in bt[j - p[1] : j]])
-            )
+            u = union([sp[z] for z in bs[i - p[0] : i]])
+            v = union([tp[z] for z in bt[j - p[1] : j]])
+            memo[q] = shape(u, v) + max(0, abs(ls(u) - lt(v)) - 0.12) * 2.5
+            if p[1] > 1 and any(either(tp[z]) for z in bt[j - p[1] : j]):
+                memo[q] += 1
         return memo[q]
 
     for i in range(n + 1):
@@ -209,7 +278,11 @@ def match(sp, tp, sx, tx, ty):
             for p in ((1, 1), (1, 0), (0, 1), (2, 1), (1, 2), (3, 1)):
                 if i < p[0] or j < p[1] or D[i - p[0], j - p[1]] > 1e8:
                     continue
-                c = D[i - p[0], j - p[1]] + (SK if 0 in p else cost(i, j, p) * sum(p) / 2 + (sum(p) - 2) * MG)
+                c = D[i - p[0], j - p[1]] + (
+                    (0.45 if p == (0, 1) and either(tp[bt[j - 1]]) else SK)
+                    if 0 in p
+                    else cost(i, j, p) * sum(p) / 2 + (sum(p) - 2) * MG
+                )
                 if c < D[i, j]:
                     D[i, j] = c
                     B[i, j] = p
@@ -221,6 +294,7 @@ def match(sp, tp, sx, tx, ty):
             pr.append((tuple(bs[i - p[0] : i]), tuple(bt[j - p[1] : j])))
         i -= p[0]
         j -= p[1]
+    nb = len(pr)
     # x map from the matched blocks, y offset too
     U = [(union([sp[z] for z in a]), union([tp[z] for z in b])) for a, b in pr]
     if pr:
@@ -279,10 +353,18 @@ def match(sp, tp, sx, tx, ty):
             continue
         ox = fx(o.x + o.w / 2)
         oy = o.y + o.h / 2 + dy
-        c = [(dist(o, tp[z], ox, oy), k) for k, p in enumerate(pr) for z in p[1]]
-        if c and min(c)[0] < 14:
-            k = min(c)[1]
-            pr[k] = (pr[k][0] + (i,), pr[k][1])
+        mark = o.a <= 300 and o.h <= 55
+        main = {z for p in pr[:nb] for z in p[1]}
+        c = [
+            (dist(o, tp[z], ox, oy) + 8 * (mark and z in main), k, z in main and len(p[1]) == 1)
+            for k, p in enumerate(pr)
+            for z in p[1]
+        ]
+        if c and min(c)[0] < 14 + 8 * mark:
+            _, k, letter = min(c)
+            # a mark that touches a letter would only distort it, and mostly has its color anyway
+            if not (mark and letter):
+                pr[k] = (pr[k][0] + (i,), pr[k][1])
         else:
             left.append(("s", i))
     for j, t in enumerate(tp):
@@ -462,6 +544,13 @@ def part(s, t):
             best = (out, res, dif, wg + be)
         if best[2] < (0.07 if not wg and be == 0.3 else 0.035):
             break
+    if not solid and best[2] > 0.07 and pieces(t.m) == 1:
+        # a mark that touches its letter in the image only: try without it
+        big = max(parts(np.where(s.m, s.lab, 255).astype(np.uint8), True), key=lambda o: o.a)
+        if 0.7 * s.a < big.a < s.a and len(big.cols) > 1:
+            alt = part(big, t)
+            if alt[2] < best[2] - 0.03:
+                best = (*alt, 9)
     return best[:3]
 
 
@@ -651,13 +740,12 @@ def page_(im, W):
             rest.append((c, cand))
     for c, cand in rest:
         own[min(cand, key=lambda k: gap(c, k))].append(c)
-
     # the cap of an alif wasl reaches into the box of the word before: it goes with its stem
     who = {c: k for k, v in own.items() for c in v}
     for k, (key, w, b) in enumerate(W):
         if "ٱ" not in w["text_uthmani"][:4] or not own.get(k):
             continue
-        z = [st[c - 1] for c in own[k] if st[c - 1][2] < 48 and 60 < st[c - 1][3] < 130]
+        z = [st[c - 1] for c in own[k] if st[c - 1][2] < 48 and 46 < st[c - 1][3] < 130]
         if not z:
             continue
         x, y, w_, h, _ = max(z, key=lambda z: z[0])
@@ -695,11 +783,11 @@ def page_(im, W):
             or W[k - 1][1]["char_type_name"] == "end"
         ):
             return False
-        q = [st[c - 1] for c in own.get(k, []) if st[c - 1][3] > 60 or st[c - 1][4] > 600]
+        q = [st[c - 1] for c in own.get(k, []) if st[c - 1][3] > 46 or st[c - 1][4] > 600]
         if not q:
             return True
         z = max(q, key=lambda z: z[0] + z[2])
-        return not (z[2] < 48 and z[3] > 60)
+        return not (z[2] < 48 and z[3] > 46)
 
     done = {}
     units = []
