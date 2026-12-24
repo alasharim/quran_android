@@ -446,4 +446,26 @@
   <string name="notification_channel_audio">Quran Recitation</string>
   <!-- label beside the ayah number of ayat with linked hadiths -->
   <string name="hadith_indicator_label">Hadith</string>
+
+  <!-- Tajweed colors and ayah fonts -->
+  <string name="prefs_quran_text_font_title">Ayah font</string>
+  <string name="menu_tajweed">Tajweed colors</string>
+  <string name="prefs_tajweed_colors_title">Show tajweed colors</string>
+  <string name="prefs_tajweed_colors_summary">Color letters on the page by their tajweed rule</string>
+  <string name="tajweed_madd_necessary">Madd 6</string>
+  <string name="tajweed_madd_necessary_description">Necessary prolongation, 6 counts (madd lazim)</string>
+  <string name="tajweed_madd_obligatory">Madd 4–5</string>
+  <string name="tajweed_madd_obligatory_description">Obligatory prolongation, 4 or 5 counts (madd muttasil and munfasil)</string>
+  <string name="tajweed_madd_permissible">Madd 2, 4, 6</string>
+  <string name="tajweed_madd_permissible_description">Permissible prolongation, 2, 4 or 6 counts when stopping (madd \'arid and leen)</string>
+  <string name="tajweed_madd_normal">Madd 2</string>
+  <string name="tajweed_madd_normal_description">Normal prolongation, 2 counts</string>
+  <string name="tajweed_ghunnah">Ghunnah</string>
+  <string name="tajweed_ghunnah_description">Nasalization, including ikhfa, iqlab, and idgham with ghunnah</string>
+  <string name="tajweed_qalqalah">Qalqalah</string>
+  <string name="tajweed_qalqalah_description">Echoing sound</string>
+  <string name="tajweed_tafkheem">Tafkheem</string>
+  <string name="tajweed_tafkheem_description">Heavy, emphatic pronunciation</string>
+  <string name="tajweed_silent">Silent</string>
+  <string name="tajweed_silent_description">Not pronounced, or merged into the next letter</string>
 </resources>

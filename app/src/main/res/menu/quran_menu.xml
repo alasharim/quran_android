@@ -23,6 +23,9 @@
         android:icon="@drawable/ic_day_mode"
         android:title="@string/prefs_night_mode_title"
         app:showAsAction="ifRoom" />
+    <item android:id="@+id/tajweed"
+          android:title="@string/menu_tajweed"
+          app:showAsAction="never" />
     <item android:id="@+id/jump"
           android:title="@string/menu_jump"
           app:showAsAction="never" />

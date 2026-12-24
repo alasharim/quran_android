@@ -5,4 +5,11 @@
     <item>داكن</item>
     <item>تلقائي</item>
   </array>
+
+  <array name="quran_text_fonts">
+    <item>العثماني (مصحف المدينة)</item>
+    <item>الأميري القرآني</item>
+    <item>شهرزاد</item>
+    <item>نوتو نسخ</item>
+  </array>
 </resources>

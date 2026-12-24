@@ -333,4 +333,26 @@
 
   <!-- label beside the ayah number of ayat with linked hadiths -->
   <string name="hadith_indicator_label">أحاديث</string>
+
+  <!-- Tajweed colors and ayah fonts -->
+  <string name="prefs_quran_text_font_title">خط الآيات</string>
+  <string name="menu_tajweed">ألوان التجويد</string>
+  <string name="prefs_tajweed_colors_title">إظهار ألوان التجويد</string>
+  <string name="prefs_tajweed_colors_summary">تلوين الحروف في الصفحة حسب أحكام التجويد</string>
+  <string name="tajweed_madd_necessary">مد ٦</string>
+  <string name="tajweed_madd_necessary_description">مد لازم، ٦ حركات</string>
+  <string name="tajweed_madd_obligatory">مد ٤-٥</string>
+  <string name="tajweed_madd_obligatory_description">مد واجب ٤ أو ٥ حركات (المتصل والمنفصل)</string>
+  <string name="tajweed_madd_permissible">مد ٢، ٤، ٦</string>
+  <string name="tajweed_madd_permissible_description">مد جائز، ٢ أو ٤ أو ٦ حركات عند الوقف (العارض للسكون واللين)</string>
+  <string name="tajweed_madd_normal">مد حركتان</string>
+  <string name="tajweed_madd_normal_description">مد طبيعي، حركتان</string>
+  <string name="tajweed_ghunnah">غنة</string>
+  <string name="tajweed_ghunnah_description">الغنة، ومنها الإخفاء والإقلاب والإدغام بغنة</string>
+  <string name="tajweed_qalqalah">قلقلة</string>
+  <string name="tajweed_qalqalah_description">اضطراب الصوت بالحرف الساكن</string>
+  <string name="tajweed_tafkheem">تفخيم</string>
+  <string name="tajweed_tafkheem_description">تغليظ صوت الحرف</string>
+  <string name="tajweed_silent">لا يُلفظ</string>
+  <string name="tajweed_silent_description">حرف لا يُنطق أو مدغم فيما بعده</string>
 </resources>

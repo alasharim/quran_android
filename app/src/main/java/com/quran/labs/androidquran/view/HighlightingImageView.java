@@ -121,6 +121,8 @@ public class HighlightingImageView extends AppCompatImageView {
       HIGHLIGHT, BACKGROUND
   );
 
+  private final TajweedOverlay tajweedOverlay = new TajweedOverlay(this);
+
   private Set<SuraAyah> hadithAyahs = Collections.emptySet();
 
   // Draws a dot on the ayah numbers of ayat that have linked hadiths
@@ -221,6 +223,11 @@ public class HighlightingImageView extends AppCompatImageView {
   public void setPageData(PageCoordinates pageCoordinates, Set<ImageDrawHelper> imageDrawHelpers) {
     this.imageDrawHelpers = imageDrawHelpers;
     this.pageCoordinates = pageCoordinates;
+  }
+
+  /** Colors the letters by tajweed rule for this page, or stops doing so when the page is null. */
+  public void setTajweedPage(@Nullable Integer page) {
+    tajweedOverlay.update(page, isNightMode, nightModeTextBrightness);
   }
 
   public void setHadithAyahs(Set<SuraAyah> hadithAyahs) {
@@ -413,6 +420,9 @@ public class HighlightingImageView extends AppCompatImageView {
     super.setImageDrawable(bitmap);
     if (bitmap != null) {
       adjustNightMode();
+    } else if (tajweedOverlay != null) {
+      // the superclass constructor may call this before the fields are set
+      tajweedOverlay.clear();
     }
   }
 
@@ -575,7 +585,7 @@ public class HighlightingImageView extends AppCompatImageView {
     }
 
     // Draw the page image (excluding clipped out sections)
-    super.onDraw(canvas);
+    tajweedOverlay.drawPage(canvas, c -> { super.onDraw(c); return Unit.INSTANCE; });
 
     // Restore the canvas to remove any clippings so the remaining highlights/drawers don't get clipped
     canvas.restore();
@@ -591,6 +601,9 @@ public class HighlightingImageView extends AppCompatImageView {
     if (overlayParams != null) {
       overlayText(canvas, getImageMatrix());
     }
+    tajweedOverlay.drawLegend(canvas, isNightMode ?
+        Color.rgb(nightModeTextBrightness, nightModeTextBrightness, nightModeTextBrightness) :
+        overlayTextColor);
 
     // run additional image draw helpers if any
     if (imageDrawHelpers != null && pageCoordinates != null) {

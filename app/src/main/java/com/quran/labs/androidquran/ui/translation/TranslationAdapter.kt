@@ -27,6 +27,7 @@ import com.quran.labs.androidquran.ui.helpers.ExpandFootnoteSpan
 import com.quran.labs.androidquran.ui.helpers.ExpandTafseerSpan
 import com.quran.labs.androidquran.ui.helpers.HighlightTypes
 import com.quran.labs.androidquran.ui.helpers.UthmaniSpan
+import com.quran.labs.androidquran.ui.util.QuranTextFont
 import com.quran.labs.androidquran.ui.util.TypefaceManager
 import com.quran.labs.androidquran.util.QuranSettings
 import com.quran.labs.androidquran.util.QuranUtils
@@ -52,6 +53,7 @@ internal class TranslationAdapter(
   private var inlineAyahColor: Int = 0
   private var dividerColor: Int = 0
   private var arabicTextColor: Int = 0
+  private var quranTextFont = QuranTextFont.UTHMANIC
   private var suraHeaderColor: Int = 0
   private var ayahSelectionColor: Int = 0
   private var isNightMode: Boolean = false
@@ -202,6 +204,7 @@ internal class TranslationAdapter(
 
   fun refresh(quranSettings: QuranSettings) {
     this.ayahFontSize = quranSettings.ayahTextSize
+    this.quranTextFont = QuranTextFont.fromKey(quranSettings.quranTextFont)
     this.translationFontSize = quranSettings.translationTextSize
     isNightMode = quranSettings.isNightMode
     if (isNightMode) {
@@ -339,12 +342,14 @@ internal class TranslationAdapter(
             if (row.type == TranslationViewRow.Type.BASMALLAH) {
               ArabicDatabaseUtils.AR_BASMALLAH
             } else {
-              ArabicDatabaseUtils.getAyahWithoutBasmallah(
-                row.ayahInfo.sura, row.ayahInfo.ayah, row.ayahInfo.arabicText!!
+              quranTextFont.prepareAyahText(
+                ArabicDatabaseUtils.getAyahWithoutBasmallah(
+                  row.ayahInfo.sura, row.ayahInfo.ayah, row.ayahInfo.arabicText!!
+                )
               )
             }
           )
-          str.setSpan(UthmaniSpan(context), 0, str.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+          str.setSpan(UthmaniSpan(context, quranTextFont), 0, str.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 
           text = str
           holder.text.setTextColor(arabicTextColor)

@@ -5,6 +5,7 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
 import com.quran.labs.androidquran.ui.helpers.AyahSelectedListener
+import com.quran.labs.androidquran.ui.tajweed.TajweedMaskLoader
 import com.quran.labs.androidquran.ui.util.PageController
 import com.quran.labs.androidquran.util.QuranSettings
 
@@ -33,6 +34,9 @@ open class QuranImagePageLayout(context: Context) : QuranPageLayout(context) {
   override fun updateView(quranSettings: QuranSettings) {
     super.updateView(quranSettings)
     imageView.setNightMode(quranSettings.isNightMode, quranSettings.nightModeTextBrightness, quranSettings.nightModeBackgroundBrightness)
+    val showTajweed =
+      quranSettings.showTajweedColors() && TajweedMaskLoader.supports(quranSettings.pageType)
+    imageView.setTajweedPage(if (showTajweed) pageNumber else null)
   }
 
   override fun setPageController(controller: PageController?, pageNumber: Int, skips: Int) {

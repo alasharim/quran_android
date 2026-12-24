@@ -56,6 +56,8 @@ object Constants {
   const val PREF_HIGHLIGHT_BOOKMARKS = "highlightBookmarks"
   const val PREF_AYAH_BEFORE_TRANSLATION = "ayahBeforeTranslation"
   const val PREF_USE_DYSLEXIC_FONT = "useDyslexicFont"
+  const val PREF_QURAN_TEXT_FONT = "quranTextFont"
+  const val PREF_TAJWEED_COLORS = "tajweedColors"
   const val PREF_SPLIT_PAGE_AND_TRANSLATION = "splitPageAndTranslation"
   const val PREF_PREFER_STREAMING = "preferStreaming"
   const val PREF_DOWNLOAD_AMOUNT = "preferredDownloadAmount"

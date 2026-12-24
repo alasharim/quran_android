@@ -108,6 +108,8 @@ import com.quran.labs.androidquran.ui.helpers.QuranPageAdapter
 import com.quran.labs.androidquran.ui.helpers.SlidingPagerAdapter
 import com.quran.labs.androidquran.ui.listener.AudioBarListener
 import com.quran.labs.androidquran.ui.readingbookmark.createReadingBookmarkToastView
+import com.quran.labs.androidquran.ui.tajweed.TajweedLegendDialog
+import com.quran.labs.androidquran.ui.tajweed.TajweedMaskLoader
 import com.quran.labs.androidquran.ui.util.ToastCompat.makeText
 import com.quran.labs.androidquran.ui.util.TranslationsSpinnerAdapter
 import com.quran.labs.androidquran.feature.reading.presenter.AudioPresenterScreen
@@ -1227,6 +1229,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       }
     }
 
+    menu.findItem(R.id.tajweed)?.isVisible =
+      !showingTranslation && TajweedMaskLoader.supports(quranSettings.pageType)
+
     val nightMode = menu.findItem(R.id.night_mode)
     if (nightMode != null) {
       val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -1273,6 +1278,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       onSessionEnd()
       finish()
       return true
+    } else if (itemId == R.id.tajweed) {
+      TajweedLegendDialog().show(supportFragmentManager, TajweedLegendDialog.TAG)
+      return true
     } else if (itemId == R.id.jump) {
       val fm = supportFragmentManager
       val jumpDialog = JumpFragment()
@@ -1282,7 +1290,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     return super.onOptionsItemSelected(item)
   }
 
-  private fun refreshQuranPages() {
+  fun refreshQuranPages() {
     val pos = viewPager.currentItem
     val start = if (pos == 0) 0 else pos - 1
     val end = if (pos == pagerAdapter.count - 1) pos else pos + 1

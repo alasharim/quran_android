@@ -15,6 +15,7 @@ object TypefaceManager {
   private var arabicTafseerTypeface: Typeface? = null
   private var arabicHeaderFooterTypeface: Typeface? = null
   private var dyslexicTypeface: Typeface? = null
+  private val quranTextTypefaces = mutableMapOf<QuranTextFont, Typeface>()
 
   @JvmStatic
   fun getUthmaniTypeface(context: Context): Typeface {
@@ -29,6 +30,11 @@ object TypefaceManager {
       typeface = instance
       instance
     }
+  }
+
+  fun getQuranTextTypeface(context: Context, font: QuranTextFont): Typeface {
+    val asset = font.asset ?: return getUthmaniTypeface(context)
+    return quranTextTypefaces.getOrPut(font) { Typeface.createFromAsset(context.assets, asset) }
   }
 
   fun getTafseerTypeface(context: Context): Typeface {

@@ -115,6 +115,18 @@ public class QuranSettings {
     return prefs.getBoolean(Constants.PREF_USE_DYSLEXIC_FONT, false);
   }
 
+  public String getQuranTextFont() {
+    return prefs.getString(Constants.PREF_QURAN_TEXT_FONT, null);
+  }
+
+  public boolean showTajweedColors() {
+    return prefs.getBoolean(Constants.PREF_TAJWEED_COLORS, true);
+  }
+
+  public void setShowTajweedColors(boolean showTajweedColors) {
+    prefs.edit().putBoolean(Constants.PREF_TAJWEED_COLORS, showTajweedColors).apply();
+  }
+
   public int getPreferredDownloadAmount() {
     String str = prefs.getString(Constants.PREF_DOWNLOAD_AMOUNT,
         "" + AudioUtils.LookAheadAmount.PAGE);

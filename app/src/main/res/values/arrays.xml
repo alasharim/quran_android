@@ -17,4 +17,11 @@
     <item>Dark</item>
     <item>Automatic</item>
   </array>
+
+  <array name="quran_text_fonts">
+    <item>Uthmanic Hafs (Madani mushaf)</item>
+    <item>Amiri Quran</item>
+    <item>Scheherazade</item>
+    <item>Noto Naskh</item>
+  </array>
 </resources>

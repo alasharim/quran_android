@@ -99,6 +99,14 @@
 
     <CheckBoxPreference
         android:defaultValue="true"
+        android:key="@string/prefs_tajweed_colors"
+        android:persistent="true"
+        android:summary="@string/prefs_tajweed_colors_summary"
+        android:title="@string/prefs_tajweed_colors_title"
+        app:iconSpaceReserved="false"/>
+
+    <CheckBoxPreference
+        android:defaultValue="true"
         android:key="@string/prefs_overlay_page_info"
         android:persistent="true"
         android:summary="@string/prefs_overlay_page_info_summary"
@@ -182,6 +190,16 @@
         android:summary="@string/prefs_ayah_before_translation_summary"
         android:title="@string/prefs_ayah_before_translation_title"
         app:iconSpaceReserved="false"/>
+
+    <ListPreference
+        android:defaultValue="uthmanic"
+        android:dialogTitle="@string/prefs_quran_text_font_title"
+        android:entries="@array/quran_text_fonts"
+        android:entryValues="@array/quran_text_font_values"
+        android:key="@string/prefs_quran_text_font"
+        android:title="@string/prefs_quran_text_font_title"
+        app:iconSpaceReserved="false"
+        app:useSimpleSummaryProvider="true"/>
 
     <CheckBoxPreference
         android:defaultValue="false"
