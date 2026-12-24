@@ -234,16 +234,27 @@ def union(ps):
 
 
 LEFT = []
+# what counts as a letter (source ink, target ink), weight of the height on the line, cost of skipping a small letter
+CONFIGS = [
+    (300, 430, 2.5, 0.45),
+    (300, 600, 2.5, 1.0),
+    (420, 600, 1.0, 0.45),
+    (230, 350, 2.5, 0.3),
+    (300, 430, 6.0, 0.45),
+    (150, 230, 4.0, 0.6),
+    (430, 1000, 0.0, 1.0),
+]
+CFG = list(CONFIGS[0])
 
 
 def match(sp, tp, sx, tx, ty):
     """indices (s,t) pairs. sx: source ink per target ink"""
     bs = sorted(
-        [i for i, o in enumerate(sp) if (o.a > 300 or o.h > 55) and not slash(o)],
+        [i for i, o in enumerate(sp) if (o.a > CFG[0] or o.h > 55) and not slash(o)],
         key=lambda i: -(sp[i].x + sp[i].w),
     )
     bt = sorted(
-        [i for i, o in enumerate(tp) if (o.a > 430 or o.h > 62) and not slash(o)],
+        [i for i, o in enumerate(tp) if (o.a > CFG[1] or o.h > 62) and not slash(o)],
         key=lambda i: -(tp[i].x + tp[i].w),
     )
     n, m = len(bs), len(bt)
@@ -268,7 +279,7 @@ def match(sp, tp, sx, tx, ty):
         if q not in memo:
             u = union([sp[z] for z in bs[i - p[0] : i]])
             v = union([tp[z] for z in bt[j - p[1] : j]])
-            memo[q] = shape(u, v) + max(0, abs(ls(u) - lt(v)) - 0.12) * 2.5
+            memo[q] = shape(u, v) + max(0, abs(ls(u) - lt(v)) - 0.12) * CFG[2]
             if p[1] > 1 and any(either(tp[z]) for z in bt[j - p[1] : j]):
                 memo[q] += 1
         return memo[q]
@@ -279,7 +290,7 @@ def match(sp, tp, sx, tx, ty):
                 if i < p[0] or j < p[1] or D[i - p[0], j - p[1]] > 1e8:
                     continue
                 c = D[i - p[0], j - p[1]] + (
-                    (0.45 if p == (0, 1) and either(tp[bt[j - 1]]) else SK)
+                    (CFG[3] if p == (0, 1) and either(tp[bt[j - 1]]) else SK)
                     if 0 in p
                     else cost(i, j, p) * sum(p) / 2 + (sum(p) - 2) * MG
                 )
@@ -363,7 +374,8 @@ def match(sp, tp, sx, tx, ty):
         if c and min(c)[0] < 14 + 8 * mark:
             _, k, letter = min(c)
             # a mark that touches a letter would only distort it, and mostly has its color anyway
-            if not (mark and letter):
+            # but the small waw and yeh after a heh may be written in one stroke with it
+            if not (mark and letter) or (set(o.cols) == {5} and o.w > 18):
                 pr[k] = (pr[k][0] + (i,), pr[k][1])
         else:
             left.append(("s", i))
@@ -828,38 +840,62 @@ def page_(im, W):
                 Y1 = max(st[c - 1][1] + st[c - 1][3] for c in pc)
                 pz = parts(np.isin(lab[Y0:Y1, X0:X1], pc), False)
                 pz = max(pz, key=lambda o: o.a) if pz else None
-                cz = [(shape(o, pz) + 0.004 * o.y, i) for i, o in enumerate(sp) if set(o.cols) == {0} and pz]
+                cz = [
+                    (shape(o, pz) + 0.004 * o.y, i)
+                    for i, o in enumerate(sp)
+                    if set(o.cols) == {0} and pz and o.a < max(z.a for z in sp)
+                ]
                 if cz and min(cz)[0] < 1.6:
                     sp.pop(min(cz)[1])
-        pr, fx, dy = match(sp, tp, 1.25, None, None)
-        o = np.zeros(tgt.shape, np.uint8)
-        worst = 0
-        why = ""
-        for a, b_ in pr:
-            s, t = union([sp[z] for z in a]), union([tp[z] for z in b_])
-            r = o[t.y : t.y + t.h, t.x : t.x + t.w]
-            big = t.a > 600
-            q = 0
-            if not any(s.cols):
-                continue
-            top = max(s.cols, key=s.cols.get)
-            if len(s.cols) == 1 or (len(a) == 1 and s.a < 500 and s.h < 55 and s.cols[top] > 0.55):
-                r[t.m] = top
-            else:
-                L, res, dif = part(s, t)
-                r[t.m] = L[t.m]
-                q = max(res, dif * 2 if dif > 0.07 else 0)
-            q = max(q, (shape(s, t) - 0.35) * (0.5 if big else 0.25))
-            if q > worst:
-                worst = q
-                why = f"{a}->{b_}"
-        for sd, i in LEFT:
-            if sd == "s" and any(sp[i].cols):
-                worst = max(worst, 1.0)
-                why += " S?"
-            if sd == "t" and any(c for s in sp for c in s.cols):
-                worst = max(worst, 0.5)
-                why += " T?"
+        want = np.zeros(16)
+        for z in sp:
+            for c, f in z.cols.items():
+                want[c] += f * z.a
+        want /= want.sum()
+        tries = []
+        for cfg in CONFIGS:
+            CFG[:] = cfg
+            pr, fx, dy = match(sp, tp, 1.25, None, None)
+            o = np.zeros(tgt.shape, np.uint8)
+            worst = 0
+            why = ""
+            for a, b_ in pr:
+                s, t = union([sp[z] for z in a]), union([tp[z] for z in b_])
+                r = o[t.y : t.y + t.h, t.x : t.x + t.w]
+                big = t.a > 600
+                q = 0
+                if not any(s.cols):
+                    continue
+                top = max(s.cols, key=s.cols.get)
+                if len(s.cols) == 1 or (len(a) == 1 and s.a < 500 and s.h < 55 and s.cols[top] > 0.55):
+                    r[t.m] = top
+                else:
+                    L, res, dif = part(s, t)
+                    r[t.m] = L[t.m]
+                    q = max(res, dif * 2 if dif > 0.07 else 0)
+                q = max(q, (shape(s, t) - 0.35) * (0.5 if big else 0.25))
+                if q > worst:
+                    worst = q
+                    why = f"{a}->{b_}"
+            for sd, i in LEFT:
+                if sd == "s" and any(sp[i].cols):
+                    worst = max(worst, 1.0)
+                    why += " S?"
+                if sd == "t" and any(c for s in sp for c in s.cols):
+                    worst = max(worst, 0.5)
+                    why += " T?"
+            got = np.bincount(o[tgt], minlength=16)[:16] / tgt.sum()
+            lost = ((want > 0.02) & (got < 0.25 * want))[1:].any() | ((got > 0.02) & (want < 0.25 * got))[
+                1:
+            ].any()
+            tries.append((np.abs(want - got).sum() / 2 + 0.5 * bool(lost), len(tries), o, worst, why))
+            if len(tries) == 1 and tries[0][0] < 0.12:
+                break  # the usual case
+        CFG[:] = CONFIGS[0]
+        b0 = min(tries, key=lambda z: z[:2])
+        b0 = tries[0] if b0[0] > tries[0][0] - 0.03 else b0
+        o, worst, why = b0[2:]
+        worst = max(worst, b0[0])
         out[y0:y1, x0:x1][tgt] = o[tgt]
         flag.append((round(float(worst), 3), k, txt, why))
     return im, out, flag, W, fonts
